@@ -23,6 +23,19 @@ export async function fetchServers() {
   return response.json();
 }
 
+// aws server instances
+export async function fetchAwsInstances() {
+  const response = await fetch(
+    `${API_BASE_URL}/api/aws/instances`
+  );
+
+  if (!response.ok) {
+    throw new Error("Failed to fetch AWS instances");
+  }
+
+  return response.json();
+}
+
 // Add a new server
 export async function addServer(server) {
   const response = await fetch(`${API_BASE_URL}/api/servers`, {
@@ -59,3 +72,4 @@ export async function deleteServer(serverId) {
 
   return data;
 }
+

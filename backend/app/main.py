@@ -3,7 +3,8 @@ from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-
+import boto3
+from botocore.exceptions import ClientError, BotoCoreError
 from app.database import Base, engine, get_db
 from app.models import Server
 from app.schemas import ServerCreate
@@ -154,3 +155,41 @@ def debug_database(db: Session = Depends(get_db)):
         "address": str(result[3]),
         "server_count": result[4]
     }
+ # Add AWS endpoint
+ 
+@app.get("/api/aws/instances")
+def get_aws_instances():
+
+    try:
+        # Connect to AWS EC2
+        ec2 = boto3.client(
+            "ec2",
+            region_name="ap-southeast-2"
+        )
+
+        # Retrieve EC2 instances
+        response = ec2.describe_instances()
+
+        instances = []
+
+        # Process the AWS response
+        for reservation in response["Reservations"]:
+            for instance in reservation["Instances"]:
+
+                instances.append({
+                    "instance_id": instance["InstanceId"],
+                    "instance_type": instance["InstanceType"],
+                    "state": instance["State"]["Name"],
+                    "availability_zone": instance["Placement"]["AvailabilityZone"]
+                })
+
+        return {
+            "total_instances": len(instances),
+            "instances": instances
+        }
+
+    except (ClientError, BotoCoreError) as error:
+        raise HTTPException(
+            status_code=502,
+            detail=f"AWS connection error: {str(error)}"
+        )
